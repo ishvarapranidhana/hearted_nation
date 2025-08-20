@@ -1,0 +1,133 @@
+Hearted Nation — AI Build Instructions
+1. Core Definitions
+
+Sphere of Content:
+Central JSON object containing user inputs, derived themes, and three content lanes (A: NightCafe feed, B: public image feed, C: news).
+
+Lane:
+One of the three UI containers, each powered by a content source and updated by LLM outputs.
+
+Emotional Chat:
+A central assistant unlocked after user reviews all lanes, guiding reflective interaction and cross-lane synthesis.
+
+User Journey:
+The sequential flow from answering 3 questions → seeing content lanes → interacting via per-lane steering → engaging in emotional chat.
+
+2. Question Flow (Modal UI)
+
+Present Question 1 full-size in modal.
+
+On answer: shrink Q1, move to top.
+
+Present Question 2 as main.
+
+On answer: shrink Q2, move below Q1.
+
+Present Question 3 full-size.
+
+On answer: show all Q1–Q3 stacked in modal.
+
+After submission of Q3: close modal, render 3 lanes.
+
+3. Content Sources
+
+Lane A: Fetch images from https://creator.nightcafe.studio/u/cetacean. Use as starter data; later updated with user steering + LLM prompts.
+
+Lane B: Query public image APIs (Unsplash/Flickr/Reddit) with tags/entities derived from user inputs. Apply license filtering.
+
+Lane C: Fetch recent news (NewsAPI/RSS), strip boilerplate, summarize with LLM into fact cards (title, summary, facts, source).
+
+4. AI Responsibilities
+
+Planner AI:
+
+Receive 3 answers.
+
+Extract themes, mood, entities, temporal focus.
+
+Populate Sphere of Content JSON schema.
+
+Assign prompts/queries for each lane.
+
+Lane Agents:
+
+Lane A agent → build image prompts, fetch/generate starter images.
+
+Lane B agent → generate keyword queries, fetch public feed images.
+
+Lane C agent → locate recent news, rewrite as UI cards.
+
+Chat Agent:
+
+Unlock after lanes viewed.
+
+Suggest refinements, cross-lane links, emotional framing.
+
+Respond concisely, ≤120 words.
+
+5. UI Instructions
+
+Layout: 3 responsive viewports (desktop = side-by-side; mobile = stacked).
+
+Each viewport has: content display + text input below.
+
+Global background: gradient that shifts hue on user input (map input hash → HSL).
+
+Emotional chat: centered modal/chat bubble unlocked after all lanes viewed.
+
+Minimalist visuals: grayscale base, small shadows, simple typography.
+
+6. State Management
+
+Track:
+
+answers[] (user’s 3 inputs).
+
+lanes {A,B,C} (current content).
+
+viewed {A,B,C} (boolean per lane).
+
+chatUnlocked (bool).
+
+Triggers:
+
+On each input → update Sphere → call content agents → re-render lane.
+
+When all viewed → unlock chat.
+
+7. Data Handling
+
+Store sessions ephemerally unless user saves.
+
+Do not persist PII.
+
+Respect content licenses; show attribution on images/news.
+
+Enforce safety filter for NSFW content.
+
+8. Re-render Logic
+
+On per-lane steering:
+
+Pass new text to planner AI.
+
+Update lane’s content with fresh query/prompt.
+
+On chat message:
+
+Apply planner AI to generate cross-lane updates.
+
+On periodic tick (e.g., 10 min):
+
+Auto-refresh news lane.
+
+9. Output Schema
+{
+  "user": { "answers": ["a1","a2","a3"] },
+  "intent": { "themes": [], "mood": "", "entities": [] },
+  "lanes": {
+    "A": { "type": "nightcafe", "images": [] },
+    "B": { "type": "public_feed", "images": [] },
+    "C": { "type": "news", "cards": [] }
+  }
+}
