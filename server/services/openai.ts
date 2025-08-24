@@ -6,6 +6,58 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
 });
 
+// Fallback function for when OpenAI API is unavailable
+function generateFallbackSphere(answers: string[]): SphereOfContent {
+  const combinedText = answers.join(" ").toLowerCase();
+  
+  // Simple keyword-based theme detection
+  const themes = [];
+  if (combinedText.includes("family") || combinedText.includes("love") || combinedText.includes("friends")) themes.push("relationships");
+  if (combinedText.includes("nature") || combinedText.includes("outdoors") || combinedText.includes("peace")) themes.push("nature");
+  if (combinedText.includes("creative") || combinedText.includes("art") || combinedText.includes("music")) themes.push("creativity");
+  if (combinedText.includes("work") || combinedText.includes("goals") || combinedText.includes("success")) themes.push("achievement");
+  if (themes.length === 0) themes.push("self-reflection", "personal growth");
+
+  // Simple mood detection
+  let mood = "contemplative";
+  if (combinedText.includes("happy") || combinedText.includes("joy") || combinedText.includes("excited")) mood = "optimistic";
+  if (combinedText.includes("calm") || combinedText.includes("peaceful") || combinedText.includes("serene")) mood = "tranquil";
+  if (combinedText.includes("challenge") || combinedText.includes("strength") || combinedText.includes("overcome")) mood = "determined";
+
+  // Simple entity extraction
+  const entities = [];
+  if (combinedText.includes("music")) entities.push("music");
+  if (combinedText.includes("travel") || combinedText.includes("world")) entities.push("travel");
+  if (combinedText.includes("books") || combinedText.includes("reading")) entities.push("literature");
+  if (combinedText.includes("food") || combinedText.includes("cooking")) entities.push("cuisine");
+  if (entities.length === 0) entities.push("inspiration", "mindfulness", "growth");
+
+  return {
+    user: { answers },
+    intent: { themes, mood, entities },
+    lanes: {
+      A: {
+        type: "nightcafe",
+        images: [
+          { url: "placeholder", prompt: `${mood} abstract landscape reflecting ${themes[0]}`, attribution: "NightCafe" }
+        ]
+      },
+      B: {
+        type: "public_feed", 
+        images: [
+          { url: "placeholder", tags: entities, attribution: "Unsplash" }
+        ]
+      },
+      C: {
+        type: "news",
+        cards: [
+          { title: "Demo News", summary: "Personalized content based on your interests", facts: [`Related to ${themes[0]}`, `Connects with ${mood} mood`], source: "Demo Source", time: "just now" }
+        ]
+      }
+    }
+  };
+}
+
 export async function generateSphereOfContent(answers: string[]): Promise<SphereOfContent> {
   const prompt = `
     Analyze these 3 user responses and extract themes, mood, and entities to populate a content sphere.
@@ -57,6 +109,17 @@ export async function generateSphereOfContent(answers: string[]): Promise<Sphere
     return result as SphereOfContent;
   } catch (error) {
     console.error("Error generating sphere of content:", error);
+    
+    // Check if it's a quota/rate limit error and use fallback
+    if (error instanceof Error && (
+      error.message.includes("quota") || 
+      error.message.includes("rate") ||
+      error.message.includes("429")
+    )) {
+      console.log("Using fallback content generation due to API quota limits");
+      return generateFallbackSphere(answers);
+    }
+    
     throw new Error("Failed to generate content sphere");
   }
 }
@@ -72,13 +135,26 @@ export async function generateLaneContent(
     C: `Generate news topics and summaries based on: "${userInput}" and mood: ${context.mood}. Focus on relevant current events.`
   };
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
-    messages: [{ role: "user", content: prompts[lane] }],
-    response_format: { type: "json_object" },
-  });
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [{ role: "user", content: prompts[lane] }],
+      response_format: { type: "json_object" },
+    });
 
-  return JSON.parse(response.choices[0].message.content || "{}");
+    return JSON.parse(response.choices[0].message.content || "{}");
+  } catch (error) {
+    console.error(`Error generating lane ${lane} content:`, error);
+    
+    // Fallback content for each lane
+    const fallbacks = {
+      A: { prompt: `${context.mood} inspired by ${userInput}` },
+      B: { keywords: [userInput, ...context.entities.slice(0, 2)] },
+      C: { topic: `Current events related to ${userInput}`, summary: `News content matching your interest in ${userInput}` }
+    };
+    
+    return fallbacks[lane];
+  }
 }
 
 export async function generateChatResponse(
@@ -107,11 +183,21 @@ export async function generateChatResponse(
     { role: "user", content: userMessage }
   ];
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
-    messages: messages as any,
-    max_tokens: 200,
-  });
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: messages as any,
+      max_tokens: 200,
+    });
 
-  return response.choices[0].message.content || "";
+    return response.choices[0].message.content || "";
+  } catch (error) {
+    console.error("Error generating chat response:", error);
+    
+    // Fallback chat response
+    const themes = sphereContext.intent.themes.join(", ");
+    const mood = sphereContext.intent.mood;
+    
+    return `I understand you're reflecting on "${userMessage}". Based on your ${mood} mood and interest in ${themes}, it sounds like you're exploring meaningful connections. While I'm experiencing some technical limitations right now, I'd love to hear more about how these themes resonate with your current journey. What aspects feel most significant to you?`;
+  }
 }
