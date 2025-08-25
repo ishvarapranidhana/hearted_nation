@@ -118,13 +118,15 @@ export async function generateSphereOfContent(answers: string[]): Promise<Sphere
   } catch (error) {
     console.error("Error generating sphere of content:", error);
     
-    // Check if it's a quota/rate limit error and use fallback
+    // Check if it's a quota/rate limit/permission error and use fallback
     if (error instanceof Error && (
       error.message.includes("quota") || 
       error.message.includes("rate") ||
-      error.message.includes("429")
+      error.message.includes("429") ||
+      error.message.includes("403") ||
+      error.message.includes("PermissionDenied")
     )) {
-      console.log("Using fallback content generation due to API quota limits");
+      console.log("Using fallback content generation due to API access issues");
       return generateFallbackSphere(answers);
     }
     
@@ -154,6 +156,7 @@ export async function generateLaneContent(
     return JSON.parse(response.choices[0].message.content || "{}");
   } catch (error) {
     console.error(`Error generating lane ${lane} content:`, error);
+    console.log("Using fallback content generation for lane", lane);
     
     // Fallback content for each lane
     const fallbacks = {
@@ -203,6 +206,7 @@ export async function generateChatResponse(
     return response.choices[0].message.content || "";
   } catch (error) {
     console.error("Error generating chat response:", error);
+    console.log("Using fallback chat response");
     
     // Fallback chat response
     const themes = sphereContext.intent.themes.join(", ");
