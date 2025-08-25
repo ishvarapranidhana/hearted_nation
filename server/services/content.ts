@@ -2,9 +2,17 @@ import { SphereOfContent } from "@shared/schema";
 
 export async function fetchNightCafeContent(prompts: string[]): Promise<any[]> {
   // In production, this would fetch from https://creator.nightcafe.studio/u/cetacean
-  // For now, return structured placeholders that will be populated by the frontend
+  // For now, return structured placeholders with working Unsplash images
+  const artImageIds = [
+    "1541701494587-cb58502866ab", // abstract art
+    "1550684848-fac1c5b4e853", // colorful painting  
+    "1578662996442-48f979d6ed75", // digital art
+    "1558618666-fcd25c85cd64", // artistic landscape
+    "1506905925346-21bda4d32df4"  // dreamy art
+  ];
+
   return prompts.map((prompt, index) => ({
-    url: `https://images.unsplash.com/photo-${1618005182384 + index}?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600`,
+    url: `https://images.unsplash.com/photo-${artImageIds[index % artImageIds.length]}?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600`,
     prompt,
     attribution: "NightCafe Studio"
   }));
@@ -15,13 +23,15 @@ export async function fetchPublicImages(keywords: string[]): Promise<any[]> {
   const imageIds = [
     "1551632811-561732d1e306", // forest hiking
     "1478131143081-80f7f84ca84d", // friends campfire
-    "1506905925346-21bda4d32df4", // dreamy landscape
     "1441974231531-c6227db76b6e", // mountain sunset
+    "1472214103451-9374bd1d04bc", // nature scene
+    "1506905925346-21bda4d32df4", // dreamy landscape
+    "1518837695005-2083093ee35b", // ocean view
   ];
 
-  return keywords.slice(0, 4).map((keyword, index) => ({
-    url: `https://images.unsplash.com/photo-${imageIds[index] || imageIds[0]}?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600`,
-    tags: keyword.split(" "),
+  return keywords.slice(0, Math.max(keywords.length, 3)).map((keyword, index) => ({
+    url: `https://images.unsplash.com/photo-${imageIds[index % imageIds.length]}?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600`,
+    tags: Array.isArray(keyword) ? keyword : [keyword],
     attribution: "© Unsplash"
   }));
 }

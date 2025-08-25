@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -16,14 +16,17 @@ export default function Admin() {
   // Fetch current settings
   const { data: settings, isLoading } = useQuery({
     queryKey: ["/api/admin/settings"],
-    select: (data: any[]) => {
-      const endpointSetting = data.find(s => s.key === "openai_api_endpoint");
-      if (endpointSetting) {
+  });
+
+  // Set API endpoint when settings load
+  useEffect(() => {
+    if (settings) {
+      const endpointSetting = settings.find((s: any) => s.key === "openai_api_endpoint");
+      if (endpointSetting && !apiEndpoint) {
         setApiEndpoint(endpointSetting.value);
       }
-      return data;
     }
-  });
+  }, [settings, apiEndpoint]);
 
   // Mutation to update settings
   const updateSettingMutation = useMutation({

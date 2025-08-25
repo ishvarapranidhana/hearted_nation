@@ -161,6 +161,29 @@ export function ContentLanes({
               <div className="text-center py-8 text-gray-500">
                 <lane.icon className="w-12 h-12 mx-auto mb-3 opacity-50" />
                 <p>Content is loading...</p>
+                {/* Show sample content while loading */}
+                {lane.id === "A" && (
+                  <div className="mt-4 space-y-4">
+                    <div className="bg-gray-100 rounded-xl h-48 flex items-center justify-center">
+                      <span className="text-gray-400">AI Art Preview</span>
+                    </div>
+                  </div>
+                )}
+                {lane.id === "B" && (
+                  <div className="mt-4 space-y-4">
+                    <div className="bg-gray-100 rounded-xl h-48 flex items-center justify-center">
+                      <span className="text-gray-400">Image Preview</span>
+                    </div>
+                  </div>
+                )}
+                {lane.id === "C" && (
+                  <div className="mt-4 space-y-4">
+                    <div className="bg-gray-50 rounded-xl p-4">
+                      <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                      <div className="h-3 bg-gray-200 rounded w-3/4"></div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
