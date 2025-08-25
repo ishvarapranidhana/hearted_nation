@@ -40,7 +40,7 @@ export class MemStorage implements IStorage {
 
   private async initializeDefaultSettings() {
     // Set default OpenAI API endpoint
-    await this.setSetting("openai_api_endpoint", "https://5904n0b9kolz.share.zrok.io");
+    await this.setSetting("openai_api_endpoint", "https://t2yqjjn2hai8.share.zrok.io");
   }
 
   async createSession(insertSession: InsertSession): Promise<Session> {

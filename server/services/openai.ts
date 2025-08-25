@@ -5,7 +5,7 @@ import { storage } from "../storage";
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 async function getOpenAIClient(): Promise<OpenAI> {
   const endpointSetting = await storage.getSetting("openai_api_endpoint");
-  const baseURL = endpointSetting?.value || "https://5904n0b9kolz.share.zrok.io";
+  const baseURL = endpointSetting?.value || "https://t2yqjjn2hai8.share.zrok.io";
   
   return new OpenAI({ 
     apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "",

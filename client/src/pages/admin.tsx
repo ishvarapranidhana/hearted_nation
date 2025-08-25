@@ -130,7 +130,7 @@ export default function Admin() {
               />
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Enter the base URL for your OpenAI-compatible API endpoint.
-                Default: https://5904n0b9kolz.share.zrok.io
+                Default: https://t2yqjjn2hai8.share.zrok.io
               </p>
             </div>
 
@@ -146,7 +146,7 @@ export default function Admin() {
               
               <Button 
                 variant="outline"
-                onClick={() => setApiEndpoint("https://5904n0b9kolz.share.zrok.io")}
+                onClick={() => setApiEndpoint("https://t2yqjjn2hai8.share.zrok.io")}
                 data-testid="button-reset-default"
               >
                 Reset to Default
