@@ -3,9 +3,33 @@ import { SphereOfContent } from "@shared/schema";
 import { storage } from "../storage";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+// Custom API client for the zrok endpoint
+async function makeCustomAPICall(messages: any[], model: string = "llama3"): Promise<any> {
+  const endpointSetting = await storage.getSetting("openai_api_endpoint");
+  const baseURL = endpointSetting?.value || "https://u2ccqj6trs7b.share.zrok.io";
+  
+  const response = await fetch(`${baseURL}/api/chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      stream: false
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
 async function getOpenAIClient(): Promise<OpenAI> {
   const endpointSetting = await storage.getSetting("openai_api_endpoint");
-  const baseURL = endpointSetting?.value || "https://t2yqjjn2hai8.share.zrok.io";
+  const baseURL = endpointSetting?.value || "https://u2ccqj6trs7b.share.zrok.io";
   
   return new OpenAI({ 
     apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "",
@@ -106,14 +130,13 @@ export async function generateSphereOfContent(answers: string[]): Promise<Sphere
   `;
 
   try {
-    const openai = await getOpenAIClient();
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompt }],
-      response_format: { type: "json_object" },
-    });
+    // Try custom API first
+    const response = await makeCustomAPICall([
+      { role: "user", content: `${prompt}\n\nPlease respond with valid JSON only.` }
+    ], "llama3");
 
-    const result = JSON.parse(response.choices[0].message.content || "{}");
+    const content = response.message?.content || response.choices?.[0]?.message?.content || "{}";
+    const result = JSON.parse(content);
     return result as SphereOfContent;
   } catch (error) {
     console.error("Error generating sphere of content:", error);
@@ -146,14 +169,12 @@ export async function generateLaneContent(
   };
 
   try {
-    const openai = await getOpenAIClient();
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [{ role: "user", content: prompts[lane] }],
-      response_format: { type: "json_object" },
-    });
+    const response = await makeCustomAPICall([
+      { role: "user", content: `${prompts[lane]}\n\nPlease respond with valid JSON only.` }
+    ], "llama3");
 
-    return JSON.parse(response.choices[0].message.content || "{}");
+    const content = response.message?.content || response.choices?.[0]?.message?.content || "{}";
+    return JSON.parse(content);
   } catch (error) {
     console.error(`Error generating lane ${lane} content:`, error);
     console.log("Using fallback content generation for lane", lane);
@@ -196,14 +217,9 @@ export async function generateChatResponse(
   ];
 
   try {
-    const openai = await getOpenAIClient();
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: messages as any,
-      max_tokens: 200,
-    });
-
-    return response.choices[0].message.content || "";
+    const response = await makeCustomAPICall(messages, "llama3");
+    
+    return response.message?.content || response.choices?.[0]?.message?.content || "";
   } catch (error) {
     console.error("Error generating chat response:", error);
     console.log("Using fallback chat response");
