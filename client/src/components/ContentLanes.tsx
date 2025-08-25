@@ -26,13 +26,22 @@ export function ContentLanes({
   const [isLoading, setIsLoading] = useState({ A: false, B: false, C: false });
   const { toast } = useToast();
 
+  const [processedLanes, setProcessedLanes] = useState(new Set<string>());
+
   const handleLaneScroll = async (lane: string) => {
-    if (!lanesViewed[lane as keyof typeof lanesViewed]) {
+    if (!lanesViewed[lane as keyof typeof lanesViewed] && !processedLanes.has(lane)) {
+      setProcessedLanes(prev => new Set(prev).add(lane));
       try {
         await markLaneViewed(sessionId, lane);
         onLaneViewed(lane);
       } catch (error) {
         console.error("Error marking lane as viewed:", error);
+        // Remove from processed on error so it can be retried
+        setProcessedLanes(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(lane);
+          return newSet;
+        });
       }
     }
   };
@@ -112,7 +121,12 @@ export function ContentLanes({
           {/* Content Display */}
           <div 
             className="p-6 space-y-4 max-h-96 overflow-y-auto custom-scrollbar"
-            onScroll={() => handleLaneScroll(lane.id)}
+            onScroll={(e) => {
+              const element = e.currentTarget;
+              if (element.scrollTop > 50 && !lanesViewed[lane.id as keyof typeof lanesViewed]) {
+                handleLaneScroll(lane.id);
+              }
+            }}
           >
             {lane.id === "A" && lane.content.map((item: any, index: number) => (
               <div key={index} className="group relative overflow-hidden rounded-xl shadow-sm hover:shadow-md transition-all duration-300">
