@@ -27,6 +27,27 @@ async function makeCustomAPICall(messages: any[], model: string = "llama3"): Pro
   return response.json();
 }
 
+// Extract JSON from model response that might contain extra text
+function extractJSON(text: string): any {
+  try {
+    // First try parsing as-is
+    return JSON.parse(text);
+  } catch {
+    // Try to find JSON within the text
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      try {
+        return JSON.parse(jsonMatch[0]);
+      } catch {
+        // JSON extraction failed
+      }
+    }
+    
+    // If no valid JSON found, throw error
+    throw new Error("No valid JSON found in response");
+  }
+}
+
 async function getOpenAIClient(): Promise<OpenAI> {
   const endpointSetting = await storage.getSetting("openai_api_endpoint");
   const baseURL = endpointSetting?.value || "https://u2ccqj6trs7b.share.zrok.io";
@@ -132,24 +153,26 @@ export async function generateSphereOfContent(answers: string[]): Promise<Sphere
   try {
     // Try custom API first
     const response = await makeCustomAPICall([
-      { role: "user", content: `${prompt}\n\nPlease respond with valid JSON only.` }
+      { role: "user", content: `${prompt}\n\nIMPORTANT: Respond with ONLY valid JSON, no other text or explanation.` }
     ], "llama3");
 
     const content = response.message?.content || response.choices?.[0]?.message?.content || "{}";
-    const result = JSON.parse(content);
+    const result = extractJSON(content);
     return result as SphereOfContent;
   } catch (error) {
     console.error("Error generating sphere of content:", error);
     
-    // Check if it's a quota/rate limit/permission error and use fallback
+    // Check if it's a quota/rate limit/permission error or JSON parsing error and use fallback
     if (error instanceof Error && (
       error.message.includes("quota") || 
       error.message.includes("rate") ||
       error.message.includes("429") ||
       error.message.includes("403") ||
-      error.message.includes("PermissionDenied")
+      error.message.includes("PermissionDenied") ||
+      error.message.includes("JSON") ||
+      error.message.includes("Unexpected token")
     )) {
-      console.log("Using fallback content generation due to API access issues");
+      console.log("Using fallback content generation due to API issues:", error.message);
       return generateFallbackSphere(answers);
     }
     
@@ -170,11 +193,11 @@ export async function generateLaneContent(
 
   try {
     const response = await makeCustomAPICall([
-      { role: "user", content: `${prompts[lane]}\n\nPlease respond with valid JSON only.` }
+      { role: "user", content: `${prompts[lane]}\n\nIMPORTANT: Respond with ONLY valid JSON, no other text.` }
     ], "llama3");
 
     const content = response.message?.content || response.choices?.[0]?.message?.content || "{}";
-    return JSON.parse(content);
+    return extractJSON(content);
   } catch (error) {
     console.error(`Error generating lane ${lane} content:`, error);
     console.log("Using fallback content generation for lane", lane);
