@@ -1,10 +1,17 @@
 import OpenAI from "openai";
 import { SphereOfContent } from "@shared/schema";
+import { storage } from "../storage";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || ""
-});
+async function getOpenAIClient(): Promise<OpenAI> {
+  const endpointSetting = await storage.getSetting("openai_api_endpoint");
+  const baseURL = endpointSetting?.value || "https://5904n0b9kolz.share.zrok.io";
+  
+  return new OpenAI({ 
+    apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "",
+    baseURL: baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL
+  });
+}
 
 // Fallback function for when OpenAI API is unavailable
 function generateFallbackSphere(answers: string[]): SphereOfContent {
@@ -99,6 +106,7 @@ export async function generateSphereOfContent(answers: string[]): Promise<Sphere
   `;
 
   try {
+    const openai = await getOpenAIClient();
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [{ role: "user", content: prompt }],
@@ -136,6 +144,7 @@ export async function generateLaneContent(
   };
 
   try {
+    const openai = await getOpenAIClient();
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: [{ role: "user", content: prompts[lane] }],
@@ -184,6 +193,7 @@ export async function generateChatResponse(
   ];
 
   try {
+    const openai = await getOpenAIClient();
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
       messages: messages as any,

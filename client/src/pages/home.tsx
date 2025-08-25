@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
+import { Heart, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { QuestionModal } from "@/components/QuestionModal";
@@ -10,6 +10,7 @@ import { DynamicBackground } from "@/components/DynamicBackground";
 import { createSession, getSession } from "@/lib/api";
 import { Session, ContentItem, ChatMessage } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
 
 export default function Home() {
   const [currentSession, setCurrentSession] = useState<Session | null>(null);
@@ -124,8 +125,20 @@ export default function Home() {
               </div>
               <h1 className="text-xl font-semibold text-gray-900">Hearted Nation</h1>
             </div>
-            <div className="text-sm text-gray-500">
-              AI Content Synthesis
+            <div className="flex items-center gap-4">
+              <div className="text-sm text-gray-500">
+                AI Content Synthesis
+              </div>
+              <Link href="/admin">
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  data-testid="button-admin-settings"
+                  className="text-gray-600 hover:text-gray-900"
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </Link>
             </div>
           </div>
         </div>

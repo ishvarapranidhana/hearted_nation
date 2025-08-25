@@ -1,4 +1,4 @@
-import { type Session, type InsertSession, type ContentItem, type InsertContentItem, type ChatMessage, type InsertChatMessage } from "@shared/schema";
+import { type Session, type InsertSession, type ContentItem, type InsertContentItem, type ChatMessage, type InsertChatMessage, type Settings, type InsertSettings } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -15,24 +15,45 @@ export interface IStorage {
   // Chat management
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   getChatMessagesBySession(sessionId: string): Promise<ChatMessage[]>;
+  
+  // Settings management
+  getSetting(key: string): Promise<Settings | undefined>;
+  setSetting(key: string, value: string): Promise<Settings>;
+  getAllSettings(): Promise<Settings[]>;
 }
 
 export class MemStorage implements IStorage {
   private sessions: Map<string, Session>;
   private contentItems: Map<string, ContentItem>;
   private chatMessages: Map<string, ChatMessage>;
+  private settings: Map<string, Settings>;
 
   constructor() {
     this.sessions = new Map();
     this.contentItems = new Map();
     this.chatMessages = new Map();
+    this.settings = new Map();
+    
+    // Initialize default settings
+    this.initializeDefaultSettings();
+  }
+
+  private async initializeDefaultSettings() {
+    // Set default OpenAI API endpoint
+    await this.setSetting("openai_api_endpoint", "https://5904n0b9kolz.share.zrok.io");
   }
 
   async createSession(insertSession: InsertSession): Promise<Session> {
     const id = randomUUID();
     const session: Session = { 
-      ...insertSession, 
       id, 
+      answers: insertSession.answers as string[],
+      themes: insertSession.themes as string[],
+      mood: insertSession.mood || "",
+      entities: insertSession.entities as string[],
+      backgroundHue: insertSession.backgroundHue || "220",
+      lanesViewed: insertSession.lanesViewed || { A: false, B: false, C: false },
+      chatUnlocked: insertSession.chatUnlocked || false,
       createdAt: new Date()
     };
     this.sessions.set(id, session);
@@ -47,7 +68,16 @@ export class MemStorage implements IStorage {
     const existing = this.sessions.get(id);
     if (!existing) return undefined;
     
-    const updated: Session = { ...existing, ...updates };
+    const updated: Session = { 
+      ...existing, 
+      ...(updates.answers && { answers: updates.answers as string[] }),
+      ...(updates.themes && { themes: updates.themes as string[] }),
+      ...(updates.mood && { mood: updates.mood }),
+      ...(updates.entities && { entities: updates.entities as string[] }),
+      ...(updates.backgroundHue && { backgroundHue: updates.backgroundHue }),
+      ...(updates.lanesViewed && { lanesViewed: updates.lanesViewed }),
+      ...(updates.chatUnlocked !== undefined && { chatUnlocked: updates.chatUnlocked })
+    };
     this.sessions.set(id, updated);
     return updated;
   }
@@ -90,6 +120,26 @@ export class MemStorage implements IStorage {
     return Array.from(this.chatMessages.values())
       .filter(message => message.sessionId === sessionId)
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  }
+
+  async getSetting(key: string): Promise<Settings | undefined> {
+    return this.settings.get(key);
+  }
+
+  async setSetting(key: string, value: string): Promise<Settings> {
+    const id = randomUUID();
+    const setting: Settings = {
+      id,
+      key,
+      value,
+      updatedAt: new Date()
+    };
+    this.settings.set(key, setting);
+    return setting;
+  }
+
+  async getAllSettings(): Promise<Settings[]> {
+    return Array.from(this.settings.values());
   }
 }
 
