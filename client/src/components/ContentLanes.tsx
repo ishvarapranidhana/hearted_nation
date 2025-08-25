@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Search, Filter, Palette } from "lucide-react";
+import { Send, Search, Filter, Palette, Loader2 } from "lucide-react";
 import { ContentItem } from "@/lib/types";
 import { steerLaneContent, markLaneViewed } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -201,9 +201,16 @@ export function ContentLanes({
               <Button 
                 onClick={() => handleSteer(lane.id)}
                 disabled={isLoading[lane.id as keyof typeof isLoading] || !steerInputs[lane.id as keyof typeof steerInputs].trim()}
-                className="bg-gray-900 hover:bg-gray-800 text-white px-4"
+                className="bg-gray-900 hover:bg-gray-800 text-white px-4 relative overflow-hidden transition-all duration-200"
               >
-                <Send className="w-4 h-4" />
+                {isLoading[lane.id as keyof typeof isLoading] ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+                {isLoading[lane.id as keyof typeof isLoading] && (
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full animate-pulse"></div>
+                )}
               </Button>
             </div>
           </div>

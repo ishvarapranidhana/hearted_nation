@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Heart, ChevronRight } from "lucide-react";
+import { Heart, ChevronRight, Loader2 } from "lucide-react";
 
 interface QuestionModalProps {
   onSubmit: (answers: string[]) => void;
   isOpen: boolean;
+  isSubmitting?: boolean;
 }
 
 const questions = [
@@ -24,7 +25,7 @@ const questions = [
   }
 ];
 
-export function QuestionModal({ onSubmit, isOpen }: QuestionModalProps) {
+export function QuestionModal({ onSubmit, isOpen, isSubmitting = false }: QuestionModalProps) {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<string[]>(["", "", ""]);
   const [currentAnswer, setCurrentAnswer] = useState("");
@@ -128,11 +129,23 @@ export function QuestionModal({ onSubmit, isOpen }: QuestionModalProps) {
               </Button>
               <Button 
                 onClick={handleContinue}
-                className="bg-gray-900 hover:bg-gray-800 text-white px-6"
-                disabled={!currentAnswer.trim() && currentQuestion === 2}
+                className="bg-gray-900 hover:bg-gray-800 text-white px-6 btn-animated relative overflow-hidden"
+                disabled={(!currentAnswer.trim() && currentQuestion === 2) || isSubmitting}
               >
-                {currentQuestion === 2 ? "Complete" : "Continue"}
-                <ChevronRight className="w-4 h-4 ml-2" />
+                {isSubmitting && currentQuestion === 2 ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    {currentQuestion === 2 ? "Complete" : "Continue"}
+                    <ChevronRight className="w-4 h-4 ml-2" />
+                  </>
+                )}
+                {isSubmitting && currentQuestion === 2 && (
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full animate-shimmer"></div>
+                )}
               </Button>
             </div>
           </div>

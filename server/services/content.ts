@@ -8,7 +8,12 @@ export async function fetchNightCafeContent(prompts: string[]): Promise<any[]> {
     "1550684848-fac1c5b4e853", // colorful painting  
     "1578662996442-48f979d6ed75", // digital art
     "1558618666-fcd25c85cd64", // artistic landscape
-    "1506905925346-21bda4d32df4"  // dreamy art
+    "1506905925346-21bda4d32df4", // dreamy art
+    "1513475382585-d06e58bcb0e0", // palette colors
+    "1578321017543-206b2589d4da", // vibrant creation
+    "1507133750040-4a8f57021571", // artistic expression
+    "1460667262239-f8d3d9dc0894", // watercolor style
+    "1578662996442-374c78d981b7"  // modern art
   ];
 
   return prompts.map((prompt, index) => ({
@@ -27,6 +32,12 @@ export async function fetchPublicImages(keywords: string[]): Promise<any[]> {
     "1472214103451-9374bd1d04bc", // nature scene
     "1506905925346-21bda4d32df4", // dreamy landscape
     "1518837695005-2083093ee35b", // ocean view
+    "1519904981063-e876138fcdb8", // urban life
+    "1542273917363-3b1817f69a2d", // community
+    "1493612284216-ee3ead1e6d81", // travel adventure
+    "1469474968028-56623f02e42e", // connection
+    "1511593358241-7de37b8d5364", // celebration
+    "1517486808906-6ca8b3f04846"  // human moments
   ];
 
   return keywords.slice(0, Math.max(keywords.length, 3)).map((keyword, index) => ({

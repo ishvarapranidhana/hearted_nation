@@ -20,6 +20,7 @@ export default function Home() {
   const [showChat, setShowChat] = useState(false);
   const [contentItems, setContentItems] = useState<ContentItem[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [isSubmittingAnswers, setIsSubmittingAnswers] = useState(false);
   const { toast } = useToast();
 
   // Fetch session data if we have a session ID
@@ -43,6 +44,7 @@ export default function Home() {
   }, [sessionData]);
 
   const handleQuestionSubmit = async (answers: string[]) => {
+    setIsSubmittingAnswers(true);
     try {
       const response = await createSession(answers);
       setCurrentSession(response.session);
@@ -60,6 +62,8 @@ export default function Home() {
         description: "Failed to create your session. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setIsSubmittingAnswers(false);
     }
   };
 
@@ -148,6 +152,7 @@ export default function Home() {
       <QuestionModal 
         isOpen={showQuestionModal}
         onSubmit={handleQuestionSubmit}
+        isSubmitting={isSubmittingAnswers}
       />
 
       {/* Main Content */}
